@@ -1,0 +1,7 @@
+{
+  "open-effect": { "type": "combobox", "description": "When a window opens", "default": "pop",
+    "options": { "Pop": "pop", "Slide up": "slide", "Drop in": "drop", "Unfold": "unfold", "Fade": "fade", "Cinnamon's own": "cinnamon" } },
+  "close-effect": { "type": "combobox", "description": "When a window closes", "default": "shrink",
+    "options": { "Shrink away": "shrink", "Slide down": "slide", "Fold shut": "unfold", "Fade": "fade", "Cinnamon's own": "cinnamon" } },
+  "duration": { "type": "scale", "description": "Duration (ms)", "default": 220, "min": 80, "max": 600, "step": 10 }
+}
