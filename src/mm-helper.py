@@ -7,6 +7,7 @@ gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GdkPixbuf, GLib
 import cairo
 import mm_common as mm
+import mm_ui
 import mm_daily
 import mm_care
 
@@ -175,11 +176,10 @@ class Alert(Gtk.Window):
         self.set_default_size(520, 230)
         self.move(area.x + (area.width - 520) // 2, area.y + (area.height - 230) // 2)
         style = Gtk.CssProvider()
-        style.load_from_data(b'window.mm-alert { background: #0d1820; border: 3px solid #ffd27a; }'
-                             b'.mm-alert label { color: #ffffff; } .mm-alert .big { font-size: 30px; font-weight: bold; }'
-                             b'.mm-alert button { background: #1c303c; border-radius: 14px; padding: 8px 22px; }')
+        style.load_from_data(mm_ui.css() + b'window.mm-alert { border: 3px solid @accent; }'
+                             b'.mm-alert .big { font-size: 30px; } .mm-alert button { padding: 8px 22px; }')
         Gtk.StyleContext.add_provider_for_screen(self.get_screen(), style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        self.get_style_context().add_class('mm-alert')
+        mm_ui.add_class(self, 'mm', 'mm-alert')
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, border_width=24)
         big = Gtk.Label(label=item['text'], wrap=True, max_width_chars=28)
         big.get_style_context().add_class('big')

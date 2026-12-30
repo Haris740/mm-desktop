@@ -287,10 +287,26 @@ class Dock(Gtk.Window):
         for cx, cy, a in ((x + w - r, y + r, -90), (x + w - r, y + h - r, 0), (x + r, y + h - r, 90), (x + r, y + r, 180)):
             cr.arc(cx, cy, r, math.radians(a), math.radians(a + 90))
         cr.close_path()
-        cr.set_source_rgba(0.04, 0.10, 0.14, 0.78)
+        glass = cairo.LinearGradient(0, y, 0, y + h)
+        glass.add_color_stop_rgba(0, 0.19, 0.20, 0.38, 0.72)
+        glass.add_color_stop_rgba(1, 0.05, 0.06, 0.15, 0.86)
+        cr.set_source(glass)
         cr.fill_preserve()
-        cr.set_source_rgba(*colour, 0.55)
-        cr.set_line_width(1)
+        cr.save()                                     # a soft glow from both ends
+        cr.clip_preserve()
+        for cx, tint in ((x, colour), (x + w, (1.0, 0.48, 0.71))):
+            glow = cairo.RadialGradient(cx, y + h, 0, cx, y + h, w * 0.45)
+            glow.add_color_stop_rgba(0, *tint, 0.34)
+            glow.add_color_stop_rgba(1, *tint, 0)
+            cr.set_source(glow)
+            cr.paint()
+        cr.restore()
+        edge = cairo.LinearGradient(x, 0, x + w, 0)
+        edge.add_color_stop_rgba(0, *colour, 0.9)
+        edge.add_color_stop_rgba(0.5, 0.55, 0.49, 1.0, 0.7)
+        edge.add_color_stop_rgba(1, 1.0, 0.48, 0.71, 0.9)
+        cr.set_source(edge)
+        cr.set_line_width(1.5)
         cr.stroke()
         hovered = None
         for item, (cx, s) in zip(self.items, layout):
@@ -320,8 +336,12 @@ class Dock(Gtk.Window):
             tw = cr.text_extents(name).x_advance
             tx = max(10, min(cx - tw / 2, self.width - tw - 10))
             ty = floor - 11 - s - 10
-            cr.set_source_rgba(0.04, 0.10, 0.14, 0.92)
-            cr.rectangle(tx - 8, ty - 15, tw + 16, 21)
+            cr.set_source_rgba(0.10, 0.11, 0.25, 0.95)
+            left, top, wide = tx - 11, ty - 16, tw + 22
+            cr.new_sub_path()
+            cr.arc(left + wide - 11.5, top + 11.5, 11.5, -math.pi / 2, math.pi / 2)
+            cr.arc(left + 11.5, top + 11.5, 11.5, math.pi / 2, 3 * math.pi / 2)
+            cr.close_path()
             cr.fill()
             cr.set_source_rgb(1, 1, 1)
             cr.move_to(tx, ty)

@@ -6,6 +6,7 @@ import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GLib, Pango
 import mm_common as mm
+import mm_ui
 
 class Picker(Gtk.Window):
     def __init__(self):
@@ -15,13 +16,8 @@ class Picker(Gtk.Window):
         self.set_keep_above(True)
         self.set_skip_taskbar_hint(True)
         self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
-        css = Gtk.CssProvider()
-        css.load_from_data(b'window.mm-clip, .mm-clip list { background: #0d1820; color: #eef6f8; }'
-                           b'.mm-clip row { border-radius: 12px; padding: 9px 12px; } .mm-clip row:selected '
-                           b'{ background: #24464f; } .mm-clip entry { background: #14232d; color: #ffffff; '
-                           b'border-radius: 12px; } .mm-clip label { color: #eef6f8; }')
-        Gtk.StyleContext.add_provider_for_screen(self.get_screen(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        self.get_style_context().add_class('mm-clip')
+        mm_ui.style()
+        mm_ui.add_class(self, 'mm')
         self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, border_width=12)
         self.add(self.box)
         self.connect('destroy', Gtk.main_quit)

@@ -1,7 +1,45 @@
-# MM Desktop
+<p align="center"><img src="docs/banner.png" alt="MM Desktop" width="100%"></p>
 
-A set of extras for Linux Mint (Cinnamon), switched on and customized from one window.
-Made by MM.
+<p align="center"><b>One app to make Linux Mint (Cinnamon) look good and do more.</b><br>
+Switch things on when you want them. Nothing changes until you do.</p>
+
+<p align="center">
+<a href="https://github.com/Haris740/mm-desktop/releases">Download</a> ·
+<a href="#install">Install</a> ·
+<a href="#what-is-in-it">Features</a> ·
+<a href="#good-to-know">Privacy and limits</a></p>
+
+## Screenshots
+
+| Features | Tools |
+|---|---|
+| ![Features page](docs/settings.png) | ![Tools page](docs/tools.png) |
+
+| Quick settings | Music card | Phone remote |
+|---|---|---|
+| <img src="docs/quick.png" width="260"> | <img src="docs/player.png" width="300"> | <img src="docs/phone.png" width="220"> |
+
+| Screen time | Emoji picker |
+|---|---|
+| ![Screen time](docs/screentime.png) | ![Emoji picker](docs/emoji.png) |
+
+| TV screen | Browser start page |
+|---|---|
+| <img src="docs/tv.png" width="320"> | <img src="docs/tab.png" width="460"> |
+
+<sub>Screenshots were taken on a test display with sample data.</sub>
+
+## Install
+
+1. Download the `.deb` from [Releases](https://github.com/Haris740/mm-desktop/releases), or build it yourself (below).
+2. Install it:
+
+       cd ~/Downloads
+       sudo apt install ./mm-desktop_3.1.0_all.deb
+
+3. Open **MM Settings** from the menu and switch on what you like.
+
+Upgrading? Press **Update everything that is switched on** once.
 
 ## What is in it
 - Desktop clock with CPU, RAM and disk rings
@@ -38,15 +76,7 @@ On Linux Mint, Ubuntu or Debian, from this folder:
 
     ./build.sh
 
-This makes `mm-desktop_3.0.0_all.deb`. The source is in `src/`, the feature scripts in `scripts/`, and the Cinnamon extensions in `extensions/`.
-
-## Install
-    cd ~/Downloads
-    sudo apt install ./mm-desktop_3.0.0_all.deb
-
-Then open **MM Settings** from the menu and switch on what you like.
-Nothing changes until you do.
-Upgrading? Press **Update everything that is switched on** once.
+This makes `mm-desktop_3.1.0_all.deb`. The source is in `src/`, the feature scripts in `scripts/`, and the Cinnamon extensions in `extensions/`.
 
 ## Good to know
 - Developed for Linux Mint with Cinnamon 6.8. Other versions and desktops are untested.

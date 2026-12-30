@@ -1,6 +1,6 @@
 set -e
 cd "$(dirname "$0")"
-V=3.0.0
+V=3.1.0
 r=root; rm -rf $r; mkdir -p $r/DEBIAN $r/usr/lib/mm-desktop $r/usr/bin $r/usr/share/applications
 for f in scripts/*.sh; do
   # the package declares what it needs, so the scripts no longer install anything

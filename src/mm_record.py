@@ -70,7 +70,7 @@ class Recorder:
             row.add(label(title, width_chars=8))
             row.pack_start(box_, True, True, 0)
             box.add(row)
-        box.add(button('● Start recording', self.go))
+        box.add(mm_ui.add_class(button('● Start recording', self.go), 'go'))
         box.add(label('Saved in Videos › Recordings.', 'dim'))
         w.show_all()
 

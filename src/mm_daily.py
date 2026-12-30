@@ -4,20 +4,20 @@ import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GLib, Pango
 import mm_common as mm
+import mm_ui
 import mm_modes
 import mm_remote
 import mm_sys
 
-STYLE = (b'.mm-card { background: #0d1820; border: 2px solid #7fd8d0; } .mm-card label { color: #eef6f8; }'
-         b'.mm-card .big { font-size: 24px; font-weight: bold; } .mm-card .dim { color: #9fb6c0; }'
-         b'.mm-card button, .mm-note button { background: #1c303c; color: #eef6f8; border-radius: 12px; }'
-         b'.mm-note { background: #ffe9a8; border: 1px solid #d9bd6a; } .mm-note textview, .mm-note text'
-         b' { background: #ffe9a8; color: #3a3015; } .mm-note button { background: transparent; color: #6b5a22;'
-         b' border: none; padding: 0 6px; min-height: 0; min-width: 0; }')
+NOTE = (b'window.mm-card { border: 2px solid @main; } .mm-card .big { font-size: 24px; }'
+        b'window.mm-note { background-color: #ffe9a8; background-image: linear-gradient(150deg, #fff3b8, #ffc9dd);'
+        b' border: 1px solid #ffffff; } .mm-note textview, .mm-note text { background-color: transparent;'
+        b' color: #3a2440; } .mm-note label { color: #5a3560; } .mm-note button { background-color: transparent;'
+        b' color: #5a3560; border: none; padding: 0 6px; min-height: 0; min-width: 0; }')
 
 def style():
     p = Gtk.CssProvider()
-    p.load_from_data(STYLE)
+    p.load_from_data(mm_ui.css() + NOTE)
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
 def areas():
@@ -37,7 +37,7 @@ class Card(Gtk.Window):
         self.set_accept_focus(False)
         self.set_skip_taskbar_hint(True)
         self.stick()
-        self.get_style_context().add_class('mm-card')
+        mm_ui.add_class(self, 'mm-glass', 'mm-card')
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=18)
         self.labels = []
         for text, kind in lines:

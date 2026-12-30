@@ -8,6 +8,8 @@ from gi.repository import Gtk, Gdk, GdkPixbuf, GLib
 LIB = os.environ.get('MM_LIB', '/usr/lib/mm-desktop')
 sys.path.insert(0, LIB)
 import mm_common as mm
+import mm_ui
+import cairo
 import mm_modes
 import mm_keys
 import mm_care
@@ -375,59 +377,7 @@ def restore(archive):
             start(app)
     helper()
 
-# ---------------- window ----------------
-def accent_now():
-    """(main, accent) as hex, matching the desktop's colour for this time of day."""
-    try:
-        keys = []
-        with open(CFG + 'mm-colours.txt') as f:
-            for line in f:
-                part = line.split()
-                if len(part) >= 3 and not part[0].startswith('#'):
-                    h, m = part[0].split(':')
-                    keys.append((int(h) * 60 + int(m), part[1:3]))
-        keys.sort()
-        now = time.localtime().tm_hour * 60 + time.localtime().tm_min
-        i = max((n for n, k in enumerate(keys) if k[0] <= now), default=len(keys) - 1)
-        (a, one), (b, two) = keys[i], keys[(i + 1) % len(keys)]
-        mix = ((now - a) % 1440) / ((b - a) % 1440 or 1440)
-        return tuple(bytes(round(x + (y - x) * mix) for x, y in zip(bytes.fromhex(c), bytes.fromhex(d))).hex()
-                     for c, d in zip(one, two))
-    except (OSError, ValueError, IndexError):
-        return '7fd8d0', 'ffd27a'
-
-STYLE = """
-window, dialog, .background { background-color: #0d1820; color: #e9f1f4; }
-headerbar { background: #0a131a; border: none; box-shadow: none; min-height: 46px; }
-headerbar .title { color: #e9f1f4; font-weight: bold; }
-.side { background: #0a131a; padding: 10px; }
-.side list { background: transparent; }
-.side row { border-radius: 14px; padding: 11px 14px; margin: 2px 0; color: #a9bdc6; }
-.side row:hover { background: alpha(@main, 0.10); }
-.side row:selected { background: alpha(@main, 0.22); color: #ffffff; }
-.hero { background-image: linear-gradient(110deg, alpha(@main, 0.30), alpha(@accent, 0.14));
-        border: 1px solid alpha(@main, 0.35); border-radius: 22px; padding: 18px 22px; }
-.hero .big { font-size: 24px; font-weight: bold; color: #ffffff; }
-.card { background: #14232d; border: 1px solid #20333f; border-radius: 20px; padding: 16px; }
-.card:hover { border-color: alpha(@main, 0.55); }
-.card.lit { border-color: alpha(@main, 0.45); background-image: linear-gradient(150deg, alpha(@main, 0.12), transparent); }
-.badge { background: alpha(@main, 0.18); color: @main; border-radius: 30px; padding: 10px; }
-.name { font-size: 14px; font-weight: bold; }
-.dim { color: #91a8b3; font-size: 12px; }
-.credit { color: #5f7885; font-size: 10px; }
-button { background-image: none; background-color: #1c303c; color: #e9f1f4; border: 1px solid #2b4350;
-         border-radius: 14px; padding: 6px 16px; box-shadow: none; text-shadow: none; }
-button:hover { background-color: alpha(@main, 0.25); border-color: @main; }
-button.go { background-color: @accent; border-color: @accent; color: #14202a; font-weight: bold; }
-button.go label { color: #14202a; }
-switch { border-radius: 20px; background-image: none; background-color: #233641; border: 1px solid #2b4350; box-shadow: none; }
-switch:checked { background-color: @main; border-color: @main; }
-switch slider { border-radius: 20px; background-image: none; background-color: #f4f9fb; border: none; box-shadow: none; }
-entry { background: #0f1c25; color: #ffffff; border: 1px solid #2b4350; border-radius: 12px; box-shadow: none; }
-combobox button { padding: 5px 12px; }
-checkbutton check { border-radius: 6px; background-image: none; background-color: #0f1c25; border: 1px solid #3a5564; }
-checkbutton check:checked { background-color: @main; border-color: @main; color: #0d1820; }
-"""
+accent_now = mm_ui.accent_now
 
 def person():
     name = GLib.get_real_name()
@@ -439,6 +389,7 @@ def is_cinnamon():
 class Window(Gtk.Window):
     def __init__(self):
         super().__init__(title='MM Settings')
+        mm_ui.add_class(self, 'mm')
         self.set_default_size(920, 660)
         self.connect('destroy', Gtk.main_quit)
         self.busy, self.switches, self.cards = False, {}, {}
@@ -451,7 +402,7 @@ class Window(Gtk.Window):
 
         stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=180)
         self.stack = stack
-        side = Gtk.ListBox()
+        side = self.side = Gtk.ListBox()
         pages = (('features', 'Features', 'view-grid-symbolic', self.scrolled(self.parts())),
                  ('daily', 'Daily', 'alarm-symbolic', self.scrolled(self.daily_page())),
                  ('tools', 'Tools', 'applications-utilities-symbolic', self.scrolled(self.tools_page())),
@@ -462,10 +413,12 @@ class Window(Gtk.Window):
                  ('health', 'Care', 'utilities-system-monitor-symbolic', self.scrolled(self.health_page())),
                  ('colours', 'Colour times', 'preferences-color-symbolic', self.scrolled(self.colour_page())),
                  ('backup', 'Backup', 'document-save-symbolic', self.scrolled(self.backup_page())))
-        for name, title, icon, page in pages:
+        for n, (name, title, icon, page) in enumerate(pages):
             stack.add_named(page, name)
-            row = Gtk.Box(spacing=10)
-            row.add(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.BUTTON))
+            row = Gtk.Box(spacing=12)
+            badge = mm_ui.add_class(Gtk.Box(), 'badge', 'small', 'tint%d' % (n % len(mm_ui.TINTS)))
+            badge.add(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.BUTTON))
+            row.add(badge)
             row.add(Gtk.Label(label=title))
             side.add(row)
         side.connect('row-selected', lambda _, r: r and stack.set_visible_child_name(pages[r.get_index()][0]))
@@ -507,16 +460,18 @@ class Window(Gtk.Window):
 
     def paint_style(self):
         self.colour = accent_now()
-        self.style.load_from_data(('@define-color main #%s;\n@define-color accent #%s;\n' % self.colour
-                                   + STYLE).encode())
+        self.style.load_from_data(mm_ui.css(*self.colour))
         self.queue_draw()
 
     def draw_logo(self, area, cr):
         w, h = area.get_allocated_width(), area.get_allocated_height()
         main, accent = ([v / 255 for v in bytes.fromhex(c)] for c in self.colour)
         radius = min(w, h) / 2 - 4
+        ring = cairo.LinearGradient(0, 0, w, h)
+        for stop, colour in ((0, main), (0.5, (0.55, 0.49, 1.0)), (1, (1.0, 0.48, 0.71))):
+            ring.add_color_stop_rgb(stop, *colour)
         cr.arc(w / 2, h / 2, radius, 0, 6.2832)
-        cr.set_source_rgb(0.07, 0.12, 0.2)
+        cr.set_source(ring)
         cr.fill_preserve()
         picture = None
         try:
@@ -529,14 +484,14 @@ class Window(Gtk.Window):
             Gdk.cairo_set_source_pixbuf(cr, picture, (w - picture.get_width()) / 2, (h - picture.get_height()) / 2)
             cr.paint()
             cr.restore()
-        cr.set_source_rgb(*main)
-        cr.set_line_width(2.5)
+        cr.set_source(ring)
+        cr.set_line_width(3)
         cr.stroke()
         if not picture:
             initials = ''.join(word[0] for word in person().split()[:2]).upper()
             cr.select_font_face('Quicksand', 0, 1)
             cr.set_font_size(30)
-            cr.set_source_rgb(*accent)
+            cr.set_source_rgb(1, 1, 1)
             cr.move_to(w / 2 - cr.text_extents(initials).x_advance / 2, h / 2 + 11)
             cr.show_text(initials)
 
@@ -629,7 +584,18 @@ class Window(Gtk.Window):
                  'effects': 'weather-clear-night-symbolic', 'weather': 'weather-few-clouds-symbolic',
                  'reminders': 'alarm-symbolic', 'frame': 'image-x-generic-symbolic', 'phone': 'phone-symbolic',
                  'colours': 'weather-clear-symbolic', 'files': 'folder-symbolic', 'boot': 'system-run-symbolic'}
-        grid = Gtk.Grid(column_spacing=12, row_spacing=12, column_homogeneous=True)
+        grid = Gtk.FlowBox(column_spacing=12, row_spacing=12, homogeneous=True, valign=Gtk.Align.START,
+                           min_children_per_line=2, max_children_per_line=2,
+                           selection_mode=Gtk.SelectionMode.NONE)
+        found = Gtk.SearchEntry(placeholder_text='Find a feature…  (Ctrl+F)')
+        words_of = []
+        grid.set_filter_func(lambda child: found.get_text().strip().lower() in words_of[child.get_index()])
+        found.connect('search-changed', lambda *_: grid.invalidate_filter())
+        found.connect('stop-search', lambda *_: found.set_text(''))
+        self.connect('key-press-event', lambda _, e: (self.side.select_row(self.side.get_row_at_index(0)),
+                     found.grab_focus(), True)[-1] if e.state & Gdk.ModifierType.CONTROL_MASK
+                     and e.keyval == Gdk.KEY_f else False)
+        box.add(found)
         monitors = Gdk.Display.get_default().get_n_monitors()
         for n, (key, title, note, feature) in enumerate(FEATURES):
             needs_cinnamon = key in ('panel', 'search', 'wallpaper') and not is_cinnamon()
@@ -639,7 +605,7 @@ class Window(Gtk.Window):
                 note = 'Made for a second screen; only one is connected'
             top = Gtk.Box(spacing=12)
             badge = Gtk.Box(valign=Gtk.Align.START)
-            badge.get_style_context().add_class('badge')
+            mm_ui.add_class(badge, 'badge', 'tint%d' % (n % len(mm_ui.TINTS)))
             badge.add(Gtk.Image.new_from_icon_name(icons[key], Gtk.IconSize.LARGE_TOOLBAR))
             top.pack_start(badge, False, False, 0)
             words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
@@ -665,7 +631,8 @@ class Window(Gtk.Window):
                 b.set_halign(Gtk.Align.END)
                 inside.pack_start(b, False, False, 0)
             self.cards[key] = self.card(inside)
-            grid.attach(self.cards[key], n % 2, n // 2, 1, 1)
+            words_of.append((title + ' ' + note).lower())
+            grid.add(self.cards[key])
         box.add(grid)
 
         self.super_box = Gtk.CheckButton(label='Super key opens the centred menu (removes the old menu icon)',
@@ -743,7 +710,7 @@ class Window(Gtk.Window):
                 grid.attach(Gtk.Label(label=label, xalign=0), 0, row, 1, 1)
                 grid.attach(w, 1, row, 1, 1)
                 widgets[name] = lambda w=w, values=values: values[w.get_active()]
-        d.get_content_area().add(self.scrolled(grid))
+        d.get_content_area().pack_start(self.scrolled(grid), True, True, 0)
         d.set_default_size(420, 520)
         d.show_all()
         if d.run() == Gtk.ResponseType.OK:
@@ -802,8 +769,14 @@ class Window(Gtk.Window):
     def tools_page(self):
         outer = self.column()
 
-        def tool(title, note, script, *args):
-            line = Gtk.Box(spacing=10)
+        def badge(icon, tint):
+            box = mm_ui.add_class(Gtk.Box(valign=Gtk.Align.CENTER), 'badge', 'tint%d' % (tint % len(mm_ui.TINTS)))
+            box.add(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.LARGE_TOOLBAR))
+            return box
+
+        def tool(icon, title, note, script, *args):
+            line = Gtk.Box(spacing=12)
+            line.add(badge(icon, len(outer.get_children())))
             words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             words.add(self.text(title, 'name', 40))
             words.add(self.text(note, 'dim', 52))
@@ -811,15 +784,16 @@ class Window(Gtk.Window):
             line.add(self.button('Open', lambda: subprocess.Popen(
                 ['/usr/bin/python3', LIB + '/' + script, *args], start_new_session=True)))
             outer.add(self.card(line))
-        tool('Task manager', 'Processes, performance and startup apps · Ctrl+Shift+Esc', 'mm_tasks.py')
-        tool('Quick settings', 'Volume, switches and modes in one panel · Super+A', 'mm_quick.py')
-        tool('Apps', 'See app sizes and uninstall', 'mm_tasks.py', 'apps')
-        tool('Storage', 'Find what fills your disk', 'mm_tasks.py', 'storage')
-        tool('Screen time', 'How long you use each app; off until you switch it on', 'mm_tasks.py', 'screentime')
-        tool('Screen recorder', 'A screen or an area, with sound', 'mm_record.py')
-        tool('Emoji and symbols', 'Search and copy · Super+.', 'mm_emoji.py')
+        tool('utilities-system-monitor-symbolic', 'Task manager', 'Processes, performance and startup apps · Ctrl+Shift+Esc', 'mm_tasks.py')
+        tool('preferences-system-symbolic', 'Quick settings', 'Volume, switches and modes in one panel · Super+A', 'mm_quick.py')
+        tool('view-app-grid-symbolic', 'Apps', 'See app sizes and uninstall', 'mm_tasks.py', 'apps')
+        tool('drive-harddisk-symbolic', 'Storage', 'Find what fills your disk', 'mm_tasks.py', 'storage')
+        tool('preferences-system-time-symbolic', 'Screen time', 'How long you use each app; off until you switch it on', 'mm_tasks.py', 'screentime')
+        tool('media-record-symbolic', 'Screen recorder', 'A screen or an area, with sound', 'mm_record.py')
+        tool('face-smile-symbolic', 'Emoji and symbols', 'Search and copy · Super+.', 'mm_emoji.py')
 
-        line = Gtk.Box(spacing=10)
+        line = Gtk.Box(spacing=12)
+        line.add(badge('folder-symbolic', 1))
         words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         words.add(self.text('File drop', 'name', 40))
         words.add(self.text('With the phone remote on: phone files arrive in Downloads › From phone, and files '

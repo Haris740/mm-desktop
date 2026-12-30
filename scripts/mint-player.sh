@@ -35,8 +35,9 @@ STATE = os.path.expanduser('~/.config/night-player.json')
 SHARED = os.path.expanduser('~/.cache/night-lyrics.json')   # read by the TV screen
 CSS = b"""
 window { background: transparent; }
-#card { background: rgba(10,18,41,0.80); border: 1px solid rgba(127,216,208,0.35);
-        border-radius: 20px; padding: 16px; }
+#card { background-color: rgba(20,23,50,0.86); border: 1px solid rgba(255,255,255,0.18);
+        background-image: linear-gradient(140deg, rgba(127,216,208,0.26), rgba(139,124,255,0.18) 50%, rgba(255,122,182,0.24));
+        border-radius: 24px; padding: 16px; }
 label { color: #edf5ff; font-family: Quicksand, sans-serif; }
 image { color: #edf5ff; }
 #title { font-size: 17px; font-weight: bold; }
@@ -47,10 +48,10 @@ button { background: none; border: none; box-shadow: none; color: #edf5ff; borde
          min-width: 36px; min-height: 36px; padding: 0; }
 button:hover { background: rgba(127,216,208,0.22); }
 #play image { color: #0a1229; }
-#play { background: #7fd8d0; color: #0a1229; min-width: 46px; min-height: 46px; }
+#play { background-image: linear-gradient(135deg, #7fd8d0, #a99bff); color: #0a1229; min-width: 46px; min-height: 46px; }
 scale { padding: 4px 0; }
 scale trough { min-height: 4px; background: rgba(255,255,255,0.18); border: none; }
-scale highlight { background: #7fd8d0; border: none; }
+scale highlight { background-image: linear-gradient(90deg, #7fd8d0, #8b7cff); border: none; }
 scale slider { min-width: 12px; min-height: 12px; margin: -5px; background: #fff; border: none; box-shadow: none; }
 """
 

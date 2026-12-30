@@ -49,7 +49,7 @@ class Graph(Gtk.DrawingArea):
 
     def paint(self, _, cr):
         w, h = self.get_allocated_width(), self.get_allocated_height()
-        cr.set_source_rgb(0.08, 0.137, 0.176)
+        cr.set_source_rgba(1, 1, 1, 0.065)
         cr.rectangle(0, 0, w, h)
         cr.fill()
         top, peak = 40, self.fixed or max(max(self.values), 100 * 1024)
@@ -59,9 +59,9 @@ class Graph(Gtk.DrawingArea):
             cr.line_to(n * step, h - min(1, v / peak) * (h - top))
         cr.line_to(w, h)
         cr.close_path()
-        cr.set_source_rgba(0.5, 0.85, 0.82, 0.25)
+        cr.set_source_rgba(0.66, 0.6, 1.0, 0.28)
         cr.fill_preserve()
-        cr.set_source_rgb(0.5, 0.85, 0.82)
+        cr.set_source_rgb(0.66, 0.6, 1.0)
         cr.set_line_width(1.5)
         cr.stroke()
         cr.select_font_face('Sans')

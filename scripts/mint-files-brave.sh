@@ -137,14 +137,16 @@ cat > "$BRAVE/newtab/tab.html" <<'EOF'
 <!doctype html><meta charset="utf-8"><title>New tab</title>
 <style>
  body{margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
-      background:radial-gradient(circle at 50% 35%,#17505a,#0b181e 70%);color:#f0f4f4;font:16px Ubuntu,sans-serif}
- #time{font-size:120px;font-weight:700;color:#f2c46d;line-height:1}
- #date{color:#aac6c8;font-size:20px}
- input{width:min(560px,80vw);padding:14px 22px;border-radius:30px;border:1px solid #2a6b73;background:#0b1e24;color:inherit;font:inherit;outline:none}
- input:focus{border-color:#f2c46d}
+      color:#f3f4ff;font:16px Ubuntu,sans-serif;background:radial-gradient(circle at 12% 10%,#2fd3c455,transparent 45%),
+      radial-gradient(circle at 88% 14%,#8b7cff66,transparent 48%),radial-gradient(circle at 78% 95%,#ff7ab655,transparent 48%),#10142a}
+ #time{font-size:120px;font-weight:700;line-height:1;background:linear-gradient(100deg,#7fd8d0,#a99bff,#ff7ab6);
+       -webkit-background-clip:text;background-clip:text;color:transparent}
+ #date{color:#c3c8e8;font-size:20px}
+ input{width:min(560px,80vw);padding:14px 22px;border-radius:30px;border:1px solid #ffffff33;background:#ffffff14;backdrop-filter:blur(12px);color:inherit;font:inherit;outline:none}
+ input:focus{border-color:#a99bff;box-shadow:0 0 0 3px #a99bff44}
  nav{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
- a{color:#f0f4f4;text-decoration:none;padding:10px 18px;border-radius:14px;background:#14343c}
- a:hover{background:#1f8f96}
+ a{color:#f3f4ff;text-decoration:none;padding:10px 18px;border-radius:16px;background:#ffffff17;border:1px solid #ffffff24}
+ a:hover{background:linear-gradient(115deg,#7fd8d0,#a99bff);color:#12132b}
 </style>
 <div id="time"></div><div id="date"></div>
 <form><input id="q" placeholder="Search the web" autocomplete="off"></form>

@@ -147,16 +147,25 @@ def state():
 
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>MM Remote</title><style>
-body{margin:0;padding:18px;background:#0d1820;color:#e9f1f4;font:16px sans-serif;max-width:460px;margin:auto}
-h2{font-size:12px;color:#91a8b3;margin:22px 0 8px;text-transform:uppercase;letter-spacing:1px}
-#title{font-size:21px;font-weight:bold;margin-top:6px}#artist,#note{color:#91a8b3}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#10142a}
+body{margin:0 auto;padding:16px;color:#f3f4ff;font:16px system-ui,sans-serif;max-width:460px;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 0 0,#2fd3c466,transparent 45%),
+radial-gradient(circle at 100% 10%,#8b7cff77,transparent 50%),radial-gradient(circle at 80% 100%,#ff7ab655,transparent 50%),#10142a}
+header{background:linear-gradient(115deg,#7fd8d099,#8b7cff99,#ff7ab688);border:1px solid #ffffff3d;border-radius:26px;padding:20px;
+box-shadow:0 10px 28px #8b7cff33}
+h2{font-size:12px;color:#c3c8e8;margin:22px 4px 8px;text-transform:uppercase;letter-spacing:1.5px}
+#title{font-size:21px;font-weight:bold}#artist,#note{color:#f1efff}
 .row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-button{background:#1c303c;color:#e9f1f4;border:1px solid #2b4350;border-radius:16px;padding:18px 6px;font:inherit}
-button:active,button.on{background:#7fd8d0;color:#0d1820}
-textarea,.pick{box-sizing:border-box;width:100%;background:#14232d;color:#e9f1f4;border:1px solid #2b4350;border-radius:14px;padding:12px;font:inherit}
-.wide{width:100%;margin-top:8px;padding:12px}#files a{display:block;color:#7fd8d0;padding:10px 0;border-bottom:1px solid #2b4350;word-break:break-all}
-#sent{color:#91a8b3}</style></head><body>
-<div id="title">MM Remote</div><div id="artist"></div><div id="note"></div>
+button{background:#ffffff17;color:#f3f4ff;border:1px solid #ffffff26;border-radius:18px;padding:18px 6px;font:inherit}
+button:active,button.on{background:linear-gradient(115deg,#7fd8d0,#a99bff);border-color:transparent;color:#12132b;font-weight:bold}
+button:active{transform:scale(.96)}
+#play{background:linear-gradient(115deg,#7fd8d0,#a99bff);border-color:transparent;color:#12132b;font-weight:bold}
+textarea,.pick{width:100%;background:#00000047;color:#f3f4ff;border:1px solid #ffffff26;border-radius:16px;padding:12px;font:inherit}
+.wide{width:100%;margin-top:8px;padding:13px}
+#files a{display:block;color:#b9f2ec;padding:11px 0;border-bottom:1px solid #ffffff1f;word-break:break-all}
+#sent{color:#c3c8e8}</style></head><body>
+<header><div id="title">MM Remote</div><div id="artist"></div><div id="note"></div></header>
 <h2>Music</h2><div class="row"><button data-do="previous">Previous</button><button data-do="playpause" id="play">Play</button>
 <button data-do="next">Next</button><button data-do="quieter">Quieter</button><button data-do="mute">Mute</button>
 <button data-do="louder">Louder</button></div>

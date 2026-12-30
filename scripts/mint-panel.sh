@@ -79,7 +79,7 @@ def colours(name):
 
 def css(style, main, accent):
     rgb = lambda h, a: 'rgba(%d,%d,%d,%s)' % (*bytes.fromhex(h), a)
-    ink = 'rgba(10,24,32,%s)'
+    ink = 'rgba(19,22,48,%s)'
     panel = {'Floating pill': 'background-color: transparent; background-gradient-direction: none; border: none; box-shadow: none; border-image: none;',
              'Glass': 'background-color: %s; background-gradient-direction: none; border: none; border-image: none;' % (ink % 0.45),
              'Solid': 'background-color: %s; background-gradient-direction: none; border: none; border-image: none;' % (ink % 0.96)}[style]
@@ -97,11 +97,11 @@ def css(style, main, accent):
 #panel .system-status-icon, #panel .applet-icon { color: #%(main)s; }
 #panel .applet-label { color: #%(accent)s; font-weight: bold; }
 /* menus and pop-ups: one rounded frame, with rounded parts inside */
-.menu, .popup-combo-menu { border-image: none; background-gradient-direction: none; background-color: rgba(14,27,36,0.97); border: 1px solid %(edge)s; border-radius: 20px; padding: 8px; box-shadow: none; }
+.menu, .popup-combo-menu { border-image: none; background-gradient-direction: vertical; background-gradient-start: rgba(39,40,86,0.97); background-gradient-end: rgba(15,17,38,0.97); border: 1px solid %(edge)s; border-radius: 22px; padding: 8px; box-shadow: none; }
 .menu .appmenu-main-box { spacing: 8px; }
 .menu .appmenu-sidebar { background-color: rgba(255,255,255,0.05); background-gradient-direction: none; border: none; border-image: none; box-shadow: none; border-radius: 14px; padding: 10px 8px; margin: 0; }
 .menu .appmenu-category-button, .menu .appmenu-category-button-selected, .menu .appmenu-application-button, .menu .appmenu-application-button-selected, .menu .appmenu-sidebar-button, .menu .appmenu-system-button { border: 1px solid transparent; border-image: none; box-shadow: none; border-radius: 12px; }
-.menu .appmenu-category-button-selected, .menu .appmenu-application-button-selected, .menu .appmenu-sidebar-button:hover, .menu .appmenu-system-button:hover { background-color: %(hover)s; background-gradient-direction: none; }
+.menu .appmenu-category-button-selected, .menu .appmenu-application-button-selected, .menu .appmenu-sidebar-button:hover, .menu .appmenu-system-button:hover { background-gradient-direction: horizontal; background-gradient-start: %(hover)s; background-gradient-end: rgba(139,124,255,0.34); }
 .menu StEntry, .menu StEntry:focus, .menu StEntry:hover { border-image: none; box-shadow: none; border-radius: 16px; background-color: rgba(0,0,0,0.25); border: 1px solid %(edge)s; }
 .popup-menu-item:active { border-image: none; background-color: %(hover)s; border-radius: 10px; }
 /* breathing room, set here so it does not depend on the base theme */

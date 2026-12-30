@@ -125,7 +125,8 @@ class Picker(Gtk.Window):
             Gdk.cairo_set_source_pixbuf(cr, self.shot, 0, 0)
             cr.rectangle(*self.box())
             cr.fill_preserve()
-            cr.set_source_rgb(0.5, 0.85, 0.82)
+            cr.set_source_rgb(0.66, 0.6, 1.0)
+            cr.set_line_width(3)
             cr.stroke()
         return True
 

@@ -290,7 +290,8 @@ class Finder(Gtk.ApplicationWindow):
         rgb = lambda a: 'rgba(%d,%d,%d,%s)' % (*bytes.fromhex(main), a)
         self.style.load_from_data(('''
             window { background: transparent; }
-            #frame { background: rgba(12,25,34,0.97); border: 1px solid %s; border-radius: 24px; padding: 18px; }
+            #frame { background-color: rgba(19,22,48,0.97); border: 1px solid %s; border-radius: 28px; padding: 18px;
+                     background-image: linear-gradient(145deg, rgba(139,124,255,0.22), rgba(19,22,48,0) 45%%, rgba(255,122,182,0.18)); }
             #frame label { color: #eef4f6; }
             #frame label.note { color: #9fb4bd; font-size: 11px; }
             #frame label.head { color: #%s; font-weight: bold; }
@@ -299,7 +300,7 @@ class Finder(Gtk.ApplicationWindow):
             #frame button { background: none; border: none; box-shadow: none; border-radius: 20px; color: #eef4f6; }
             #frame button:hover { background: %s; }
             #frame .item { border-radius: 14px; padding: 7px 10px; }
-            #frame .item.picked { background: %s; }
+            #frame .item.picked { background-image: linear-gradient(100deg, %s, rgba(139,124,255,0.34)); }
             scrollbar, scrollbar trough { background: transparent; border: none; }
         ''' % (rgb(0.6), accent, rgb(0.55), rgb(0.16), rgb(0.28))).encode())
 
