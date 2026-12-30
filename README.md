@@ -69,6 +69,11 @@ Switch everything off and remove your MM shortcuts in MM Settings first, then:
 
     sudo apt remove mm-desktop
 
+## Licence
+
+MM Desktop is released under the GNU General Public License v3.0 (see `LICENSE`).
+The bundled extensions in `extensions/` keep their own licences.
+
 ## Credits
 Magic lamp and wobbly windows are GPL extensions from the Cinnamon Spices collection
 (github.com/linuxmint/cinnamon-spices-extensions): Magic Lamp by klangman,

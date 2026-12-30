@@ -13,7 +13,7 @@ printf '#!/bin/sh\nexec /usr/bin/python3 /usr/lib/mm-desktop/mm-settings.py "$@"
 printf '[Desktop Entry]\nType=Application\nName=MM Settings\nComment=Customize your MM Desktop\nExec=mm-settings\nIcon=preferences-desktop\nCategories=Settings;\n' > $r/usr/share/applications/mm-settings.desktop
 mkdir -p $r/usr/share/nemo/actions
 printf '[Nemo Action]\nName=Send to phone\nComment=Copy to MM Drop for the phone remote\nExec=/usr/bin/python3 /usr/lib/mm-desktop/mm_remote.py --share %%F\nIcon-Name=phone\nSelection=notnone\nExtensions=nodirs;\nQuote=double\n' > $r/usr/share/nemo/actions/mm-send.nemo_action
-mkdir -p $r/usr/share/doc/mm-desktop; cp README.md extensions/COPYING $r/usr/share/doc/mm-desktop/
+mkdir -p $r/usr/share/doc/mm-desktop; cp README.md LICENSE extensions/COPYING $r/usr/share/doc/mm-desktop/
 cat > $r/DEBIAN/control <<EOF
 Package: mm-desktop
 Version: $V
