@@ -31,10 +31,14 @@ OURS = [('search', 'Search and menu', '%s %s/.config/mm-search.py' % (PY, HOME))
         ('quick', 'Quick settings', '%s %s/mm_quick.py' % (PY, LIB)),
         ('emoji', 'Emoji and symbols', '%s %s/mm_emoji.py' % (PY, LIB)),
         ('record', 'Start or stop screen recording', '%s %s/mm_record.py' % (PY, LIB)),
+        ('snap', 'Snap layouts', '%s %s/mm_snap.py --pick' % (PY, LIB)),
+        ('colour', 'Pick a colour from the screen', '%s %s/mm_handy.py colour' % (PY, LIB)),
+        ('ruler', 'Screen ruler', '%s %s/mm_handy.py ruler' % (PY, LIB)),
         ('settings', 'Open MM Settings', 'mm-settings')]
 # given once, only if nothing else has the keys: (id, keys, remembered as, words)
 FIRST = [('clip', '<Super>v', 'clipkey', 'Super+V'), ('tasks', '<Primary><Shift>Escape', 'taskkey', 'Ctrl+Shift+Esc'),
-         ('quick', '<Super>a', 'quickkey', 'Super+A'), ('emoji', '<Super>period', 'emojikey', 'Super+.')]
+         ('quick', '<Super>a', 'quickkey', 'Super+A'), ('emoji', '<Super>period', 'emojikey', 'Super+.'),
+         ('snap', '<Super>z', 'snapkey', 'Super+Z')]
 # id (schema tail, key), title
 SYSTEM = [(('media-keys', 'terminal'), 'Terminal'), (('media-keys', 'home'), 'File manager'),
           (('media-keys', 'screensaver'), 'Lock the screen'), (('media-keys', 'screenshot'), 'Screenshot'),
@@ -103,6 +107,56 @@ def put(target, keys):
         gs('set', schema, 'command', command)
         names = names + [name]
     gs('set', KB + '.custom-keybinding:' + PATH % name, 'binding', str(keys))
+    refresh(names)
+
+def hotkeys_of_window_list(on):
+    """Cinnamon's window list also answers Super+number; only one of the two may."""
+    import glob, json
+    saved = HOME + '/.config/mm-supernum.json'
+    before = mm.read_json(saved, {})
+    for path in glob.glob(HOME + '/.config/cinnamon/spices/grouped-window-list@cinnamon.org/*.json'):
+        data = mm.read_json(path, {})
+        entry = data.get('super-num-hotkeys')
+        if not isinstance(entry, dict):
+            continue
+        if not on:
+            before.setdefault(path, entry.get('value', True))
+            entry['value'] = False
+        elif path in before:
+            entry['value'] = before[path]
+        mm.write_json(path, data)
+    if not on:
+        mm.write_json(saved, before)
+    elif os.path.exists(saved):
+        os.remove(saved)
+
+def dock_numbers(on):
+    """Super+1 … Super+9 open the 1st … 9th icon on MM Dock."""
+    ours = {}
+    for name in custom_list():
+        have = (custom(name, 'command') or '').strip("'")
+        if 'mm-dock.py --open ' in have:
+            ours[have.rsplit(' ', 1)[-1]] = name
+    names = custom_list()
+    if not on:
+        if ours:
+            refresh([n for n in names if n not in ours.values()])
+            for name in ours.values():
+                gs('reset-recursively', KB + '.custom-keybinding:' + PATH % name)
+            hotkeys_of_window_list(True)
+        return
+    if len(ours) == 9:
+        return
+    for number in map(str, range(1, 10)):
+        if number in ours:
+            continue
+        name = next('custom%d' % i for i in range(999) if 'custom%d' % i not in names)
+        schema = KB + '.custom-keybinding:' + PATH % name
+        gs('set', schema, 'name', 'MM Dock ' + number)
+        gs('set', schema, 'command', '%s %s/.config/mm-dock.py --open %s' % (PY, HOME, number))
+        gs('set', schema, 'binding', str(['<Super>' + number]))
+        names = names + [name]
+    hotkeys_of_window_list(False)
     refresh(names)
 
 def keep(keys):

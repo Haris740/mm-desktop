@@ -10,7 +10,7 @@ import mm_remote
 import mm_sys
 
 NOTE = (b'window.mm-card { border: 2px solid @main; } .mm-card .big { font-size: 24px; }'
-        b'window.mm-note { background-color: #ffe9a8; background-image: linear-gradient(150deg, #fff3b8, #ffc9dd);'
+        b'window.mm-note { background-color: #ffe9a8; background-image: linear-gradient(#fff3b8, #fff3b8);'
         b' border: 1px solid #ffffff; } .mm-note textview, .mm-note text { background-color: transparent;'
         b' color: #3a2440; } .mm-note label { color: #5a3560; } .mm-note button { background-color: transparent;'
         b' color: #5a3560; border: none; padding: 0 6px; min-height: 0; min-width: 0; }')
@@ -33,6 +33,7 @@ class Card(Gtk.Window):
         super().__init__(title='MM Card')
         self.set_type_hint(Gdk.WindowTypeHint.NOTIFICATION if not buttons else Gdk.WindowTypeHint.UTILITY)
         self.set_decorated(False)
+        mm_ui.rounded(self)
         self.set_keep_above(True)
         self.set_accept_focus(False)
         self.set_skip_taskbar_hint(True)
@@ -76,6 +77,7 @@ class Note(Gtk.Window):
         self.number = item['id']
         self.set_type_hint(Gdk.WindowTypeHint.UTILITY)
         self.set_decorated(False)
+        mm_ui.rounded(self)
         self.set_keep_below(True)
         self.set_skip_taskbar_hint(True)
         self.stick()

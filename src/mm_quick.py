@@ -23,6 +23,7 @@ class Quick(mm_ui.Window):
     def __init__(self):
         super().__init__('Quick settings', 360, 100)
         self.set_decorated(False)
+        mm_ui.rounded(self)
         self.set_keep_above(True)
         self.set_skip_taskbar_hint(True)
         self.set_type_hint(Gdk.WindowTypeHint.DIALOG)

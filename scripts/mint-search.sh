@@ -129,7 +129,8 @@ SETUP
 
 if [ "${1:-}" = undo ]; then
   setup undo
-  rm -f "$app" "$menu"
+  pkill -f 'python3[0-9.]* .*mm-search\.py' || true
+  rm -f "$app" "$menu" "$HOME/.config/autostart/mm-search.desktop"
   echo "Removed. Press Ctrl+Alt+Esc once to reload the keys."
   exit 0
 fi
@@ -139,7 +140,25 @@ mkdir -p "$HOME/.config" "$(dirname "$menu")"
 cat > "$app" <<'PY'
 #!/usr/bin/env python3
 """MM Search: a centred app menu that also searches windows, files, sums, actions and the web."""
-import ast, json, operator, os, shutil, subprocess, sys, threading, time, urllib.parse
+import os, socket, sys
+
+SOCK = os.path.join(os.environ.get('XDG_RUNTIME_DIR') or '/tmp', 'mm-search-%d.sock' % os.getuid())
+
+def poke(word):
+    """Ask the copy already in memory to open. This is why the menu appears at once."""
+    try:
+        with socket.socket(socket.AF_UNIX) as s:
+            s.settimeout(1)
+            s.connect(SOCK)
+            s.sendall(word)
+        return True
+    except OSError:
+        return False
+
+if __name__ == '__main__' and poke(b'ping' if '--background' in sys.argv else b'toggle'):
+    sys.exit(0)
+
+import ast, json, operator, shutil, subprocess, threading, time, urllib.parse
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango
@@ -239,9 +258,8 @@ class Item:
 class Finder(Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title='MM Search')
-        self.opt, self.files, self.items, self.index = options(), [], [], 0
-        self.apps = sorted((a for a in Gio.AppInfo.get_all() if a.should_show()),
-                           key=lambda a: a.get_display_name().lower())
+        self.opt, self.files, self.items, self.index = options(), app.files, [], 0
+        self.apps = app.apps()
         screen = self.get_screen()
         if screen.get_rgba_visual():
             self.set_visual(screen.get_rgba_visual())
@@ -270,7 +288,7 @@ class Finder(Gtk.ApplicationWindow):
         for title, icon, command in (ACTIONS[0], ACTIONS[2], ACTIONS[4]):
             button = Gtk.Button(image=Gtk.Image.new_from_icon_name(icon + '-symbolic', Gtk.IconSize.BUTTON),
                                 tooltip_text=title)
-            button.connect('clicked', lambda _, c=command: (subprocess.Popen(c), self.get_application().quit()))
+            button.connect('clicked', lambda _, c=command: (subprocess.Popen(c), self.dismiss()))
             power.add(button)
         frame.pack_start(power, False, False, 0)
         self.add(frame)
@@ -280,29 +298,42 @@ class Finder(Gtk.ApplicationWindow):
         self.fit()
         self.refresh()
         self.show_all()
-        self.present_with_time(Gtk.get_current_event_time())
+        self.present_with_time(now(self))
         self.entry.grab_focus()
         if self.opt['files']:
             threading.Thread(target=self.index_files, daemon=True).start()
 
+    def dismiss(self):
+        app = self.get_application()
+        if app.window is self:
+            app.window = None
+        self.destroy()
+        if not app.resident:
+            app.quit()
+
     def paint_css(self):
         main, accent = colours(self.opt['theme'])
+        try:
+            with open(HOME + '/.config/mm-theme.json') as f:
+                curve = max(0, min(300, json.load(f)['curve'])) / 100
+        except (OSError, ValueError, KeyError, TypeError):
+            curve = 1
         rgb = lambda a: 'rgba(%d,%d,%d,%s)' % (*bytes.fromhex(main), a)
         self.style.load_from_data(('''
             window { background: transparent; }
-            #frame { background-color: rgba(19,22,48,0.97); border: 1px solid %s; border-radius: 28px; padding: 18px;
-                     background-image: linear-gradient(145deg, rgba(139,124,255,0.22), rgba(19,22,48,0) 45%%, rgba(255,122,182,0.18)); }
+            #frame { background-color: rgba(19,22,48,0.97); border: 1px solid %s; border-radius: %dpx; padding: 20px;
+                     }
             #frame label { color: #eef4f6; }
             #frame label.note { color: #9fb4bd; font-size: 11px; }
             #frame label.head { color: #%s; font-weight: bold; }
-            #frame entry { background: rgba(0,0,0,0.3); color: #fff; border: 1px solid %s; border-radius: 20px;
+            #frame entry { background: rgba(0,0,0,0.3); color: #fff; border: 1px solid %s; border-radius: 8px;
                            padding: 9px 14px; font-size: 16px; box-shadow: none; }
-            #frame button { background: none; border: none; box-shadow: none; border-radius: 20px; color: #eef4f6; }
+            #frame button { background: none; border: none; box-shadow: none; border-radius: 8px; color: #eef4f6; }
             #frame button:hover { background: %s; }
-            #frame .item { border-radius: 14px; padding: 7px 10px; }
-            #frame .item.picked { background-image: linear-gradient(100deg, %s, rgba(139,124,255,0.34)); }
+            #frame .item { border-radius: 8px; padding: 7px 10px; }
+            #frame .item.picked { background-image: linear-gradient(%s, %s); }
             scrollbar, scrollbar trough { background: transparent; border: none; }
-        ''' % (rgb(0.6), accent, rgb(0.55), rgb(0.16), rgb(0.28))).encode())
+        ''' % (rgb(0.6), round(14 * curve), accent, rgb(0.55), rgb(0.16), rgb(0.28), rgb(0.28))).encode())
 
     def fit(self):
         d = Gdk.Display.get_default()
@@ -321,8 +352,9 @@ class Finder(Gtk.ApplicationWindow):
             found += [(n, os.path.join(root, n)) for n in dirs + names if not n.startswith('.')]
             if len(found) > 60000:
                 break
-        self.files = found
-        GLib.idle_add(lambda: self.entry.get_text() and self.refresh() or False)
+        self.files = self.get_application().files = found
+        GLib.idle_add(lambda: self.get_application().window is self and self.entry.get_text()
+                      and self.refresh() or False)
 
     def results(self, text):
         words, o, out = text.lower().split(), self.opt, []
@@ -359,7 +391,7 @@ class Finder(Gtk.ApplicationWindow):
             out += [Item(n, 'Action', i, lambda c=c: subprocess.Popen(c))
                     for n, i, c in ACTIONS if matches(words, n)]
         if o['files'] and len(text.strip()) > 1:
-            hits = sorted((f for f in self.files if matches(words, f[0])),
+            hits = sorted((f for f in self.files if matches(words, f[0]) and not f[0].endswith('.desktop')),
                           key=lambda f: (not f[0].lower().startswith(words[0]), f[1].count('/'), len(f[0])))
             for name, path in hits[:8]:
                 kind = 'folder' if os.path.isdir(path) else Gio.content_type_get_icon(
@@ -433,7 +465,7 @@ class Finder(Gtk.ApplicationWindow):
                 self.items[n].run()
             except (OSError, GLib.Error) as e:
                 print(e, file=sys.stderr)
-            GLib.timeout_add(150, self.get_application().quit)
+            GLib.timeout_add(150, lambda: self.dismiss())
 
     def open(self, uri):
         Gio.AppInfo.launch_default_for_uri(uri, None)
@@ -446,7 +478,7 @@ class Finder(Gtk.ApplicationWindow):
     def key(self, _, event):
         k, step = event.keyval, COLS if getattr(self, 'grid', False) else 1
         if k == Gdk.KEY_Escape:
-            self.get_application().quit()
+            self.dismiss()
         elif k in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
             self.run(self.index)
         elif k == Gdk.KEY_Down:
@@ -461,8 +493,8 @@ class Finder(Gtk.ApplicationWindow):
 
     def lost_focus(self, *_):
         def check():
-            if not self.is_active() and not self.gear.get_active():
-                self.get_application().quit()
+            if self.get_application().window is self and not self.is_active() and not self.gear.get_active():
+                self.dismiss()
         GLib.timeout_add(150, check)
 
     # ---- settings ----
@@ -496,21 +528,82 @@ class Finder(Gtk.ApplicationWindow):
         pop.add(box)
         return pop
 
-class App(Gtk.Application):
-    def __init__(self):
-        super().__init__(application_id='local.mm.search')
-        self.window = None
+def now(window):
+    try:
+        gi.require_version('GdkX11', '3.0')
+        from gi.repository import GdkX11
+        return GdkX11.x11_get_server_time(window.get_window())
+    except (ValueError, ImportError, TypeError):
+        return Gdk.CURRENT_TIME
 
-    def do_activate(self):
+def one_each(apps):
+    """The same program installed twice (system, Flatpak, a copy of your own) is listed once."""
+    seen, out = set(), []
+    for app in apps:
+        name = ' '.join(app.get_display_name().lower().split())
+        if name not in seen:
+            seen.add(name)
+            out.append(app)
+    return out
+
+class App(Gtk.Application):
+    def __init__(self, resident=True):
+        super().__init__(application_id='local.mm.search')
+        self.window, self.files, self.known, self.resident = None, [], None, resident
+
+    def apps(self):
+        if self.known is None:
+            self.known = one_each(sorted((a for a in Gio.AppInfo.get_all() if a.should_show()),
+                                         key=lambda a: a.get_display_name().lower()))
+        return self.known
+
+    def do_startup(self):
+        Gtk.Application.do_startup(self)
+        self.watcher = Gio.AppInfoMonitor.get()                 # new installs show up
+        self.watcher.connect('changed', lambda *_: setattr(self, 'known', None))
+        self.apps()
+        try:
+            if os.path.exists(SOCK):
+                os.unlink(SOCK)
+            self.server = socket.socket(socket.AF_UNIX)
+            self.server.bind(SOCK)
+            os.chmod(SOCK, 0o600)
+            self.server.listen(4)
+            GLib.io_add_watch(self.server.fileno(), GLib.IO_IN, self.knock)
+            self.hold()
+        except OSError:
+            self.resident = False
+
+    def knock(self, *_):
+        conn, _ = self.server.accept()
+        with conn:
+            conn.settimeout(1)
+            try:
+                word = conn.recv(16)
+            except OSError:
+                return True
+        if word == b'toggle':
+            self.toggle()
+        return True
+
+    def toggle(self):
         if self.window:                      # pressing the shortcut again closes it
-            self.quit()
+            self.window.dismiss()
         else:
             self.window = Finder(self)
+
+    def do_activate(self):
+        if '--background' not in sys.argv or self.window:
+            self.toggle()
 
 if __name__ == '__main__':
     App().run([])
 PY
+pkill -f 'python3[0-9.]* .*mm-search\.py' || true
+mkdir -p "$HOME/.config/autostart"
+printf '[Desktop Entry]\nType=Application\nName=MM Search (ready)\nNoDisplay=true\nExec=/usr/bin/python3 %s --background\n' "$app" > "$HOME/.config/autostart/mm-search.desktop"
 printf '[Desktop Entry]\nType=Application\nName=MM Search\nIcon=system-search\nCategories=Utility;\nExec=/usr/bin/python3 %s\n' "$app" > "$menu"
 extra=none; [ "${1:-}" = super ] && extra=super
 setup apply alt "$extra"
+[ -n "${DISPLAY:-}" ] && setsid -f /usr/bin/python3 "$app" --background >/dev/null 2>&1 || true
 echo "Done. Press Ctrl+Alt+Esc once, then try Alt+Space."

@@ -1,6 +1,18 @@
 #!/usr/bin/env python3
 """MM Dock: pinned and running apps, with magnify. Right-click for options."""
-import glob, json, math, os, subprocess, sys, threading, time
+import glob, json, math, os, socket, subprocess, sys, threading, time
+
+SOCK = os.path.join(os.environ.get('XDG_RUNTIME_DIR') or '/tmp', 'mm-dock-%d.sock' % os.getuid())
+
+if __name__ == '__main__' and len(sys.argv) == 3 and sys.argv[1] == '--open':
+    try:                                     # Super + number: tell the dock that is running
+        with socket.socket(socket.AF_UNIX) as s:
+            s.connect(SOCK)
+            s.sendall(sys.argv[2].encode())
+    except OSError:
+        pass
+    sys.exit(0)
+
 import cairo, gi
 gi.require_version('Gtk', '3.0')
 gi.require_version('Wnck', '3.0')
@@ -70,7 +82,8 @@ class Item:
 class Dock(Gtk.Window):
     def __init__(self):
         super().__init__(title='MM Dock')
-        self.opt = {'size': 'medium', 'magnify': True, 'hide': 'smart', 'pins': None}
+        self.opt = {'size': 'medium', 'magnify': True, 'hide': 'smart', 'pins': None,
+                    'position': 'bottom', 'style': 'glass', 'numbers': True}
         try:
             with open(CONFIG) as f:
                 self.opt.update(json.load(f))
@@ -109,6 +122,41 @@ class Dock(Gtk.Window):
         GLib.timeout_add(700, self.update_hide)
         GLib.timeout_add_seconds(8, self.watch_phone)
         self.watch_phone()
+        self.listen()
+
+    def listen(self):
+        try:
+            if os.path.exists(SOCK):
+                os.unlink(SOCK)
+            self.server = socket.socket(socket.AF_UNIX)
+            self.server.bind(SOCK)
+            os.chmod(SOCK, 0o600)
+            self.server.listen(4)
+            GLib.io_add_watch(self.server.fileno(), GLib.IO_IN, self.knock)
+        except OSError:
+            return
+        try:
+            import mm_keys
+            mm_keys.dock_numbers(self.opt.get('numbers', True))
+        except (ImportError, OSError):
+            pass
+
+    def knock(self, *_):
+        conn, _ = self.server.accept()
+        with conn:
+            conn.settimeout(1)
+            try:
+                number = int(conn.recv(8))
+            except (OSError, ValueError):
+                return True
+        if 0 < number <= len(self.items):
+            try:
+                from gi.repository import GdkX11
+                when = GdkX11.x11_get_server_time(self.get_window())
+            except (ImportError, TypeError):
+                when = Gdk.CURRENT_TIME
+            self.activate(self.items[number - 1], when)
+        return True
 
     def watch_phone(self):
         if not mm:
@@ -174,6 +222,29 @@ class Dock(Gtk.Window):
         self.place()
         return False
 
+    # Everything is worked out as if the dock were at the bottom, as (along, down).
+    def vertical(self):
+        return self.opt['position'] in ('left', 'right')
+
+    def xy(self, along, down):
+        if not self.vertical():
+            return along, down
+        return (self.height - down if self.opt['position'] == 'left' else down), along
+
+    def box(self, along, down, wide, tall):
+        (x1, y1), (x2, y2) = self.xy(along, down), self.xy(along + wide, down + tall)
+        return min(x1, x2), min(y1, y2), abs(x2 - x1), abs(y2 - y1)
+
+    def window_size(self):
+        return (self.height, self.width) if self.vertical() else (self.width, self.height)
+
+    def origin(self, thick=None):
+        area, thick = self.monitor(), self.height if thick is None else thick
+        if not self.vertical():
+            return area.x + (area.width - self.width) // 2, area.y + area.height - thick
+        x = area.x if self.opt['position'] == 'left' else area.x + area.width - thick
+        return x, area.y + (area.height - self.width) // 2
+
     def monitor(self):
         d = Gdk.Display.get_default()
         return (d.get_primary_monitor() or d.get_monitor(0)).get_geometry()
@@ -202,12 +273,14 @@ class Dock(Gtk.Window):
     def place(self):
         area, size = self.monitor(), SIZES[self.opt['size']]
         count = max(1, len(self.items))
-        self.width = min(area.width, int(count * size * 1.22 + size * ZOOM * 3))
-        self.height = int(size * ZOOM + 52)
-        h = 3 if self.hidden else self.height
-        self.set_size_request(self.width, h)
-        self.resize(self.width, h)
-        self.move(area.x + (area.width - self.width) // 2, area.y + area.height - h)
+        room = area.height if self.vertical() else area.width
+        self.width = min(room, int(count * size * 1.22 + size * ZOOM * 3))       # length of the dock
+        self.height = int(size * ZOOM + 52) + (230 if self.vertical() else 0)    # its depth, with room for names
+        thick = 3 if self.hidden else self.height
+        w, h = (thick, self.width) if self.vertical() else (self.width, thick)
+        self.set_size_request(w, h)
+        self.resize(w, h)
+        self.move(*self.origin(thick))
         self.shape()
         self.queue_draw()
         GLib.idle_add(self.tell_windows)
@@ -218,21 +291,21 @@ class Dock(Gtk.Window):
             return
         size = SIZES[self.opt['size']]
         if self.hidden:
-            rect = cairo.RectangleInt(0, 0, self.width, 3)
+            rect = (0, 0, 3, self.width) if self.vertical() else (0, 0, self.width, 3)
         else:
             total = self.layout()[1] + size * 0.6
             tall = int(size * (ZOOM if self.mouse is not None else 1) + 22)
-            rect = cairo.RectangleInt(int((self.width - total) / 2), self.height - tall, int(total), tall)
-        self.input_shape_combine_region(cairo.Region(rect))
+            rect = self.box((self.width - total) / 2, self.height - tall, total, tall)
+        self.input_shape_combine_region(cairo.Region(cairo.RectangleInt(*map(int, rect))))
 
     def tell_windows(self):
         """Lets minimize effects such as magic lamp aim at the right icon."""
-        area = self.monitor()
-        left, bottom = area.x + (area.width - self.width) // 2, area.y + area.height
+        left, top = self.origin()
         size = SIZES[self.opt['size']]
         for item, (cx, s) in zip(self.items, self.layout()[0]):
-            for w in item.windows:
-                w.set_icon_geometry(int(left + cx - size / 2), bottom - size - 12, size, size)
+            x, y, w, h = self.box(cx - size / 2, self.height - size - 12, size, size)
+            for win in item.windows:
+                win.set_icon_geometry(int(left + x), int(top + y), size, size)
         return False
 
     # ---- hiding ----
@@ -247,6 +320,10 @@ class Dock(Gtk.Window):
         x, y, ww, wh = w.get_geometry()
         area, size = self.monitor(), SIZES[self.opt['size']]
         total = self.layout()[1]
+        if self.vertical():
+            top = area.y + (area.height - total) / 2
+            near = x < area.x + size + 20 if self.opt['position'] == 'left' else x + ww > area.x + area.width - size - 20
+            return near and y < top + total and y + wh > top
         left = area.x + (area.width - total) / 2
         return y + wh > area.y + area.height - size - 20 and x < left + total and x + ww > left
 
@@ -256,7 +333,7 @@ class Dock(Gtk.Window):
             return
         pointer = Gdk.Display.get_default().get_default_seat().get_pointer()
         _, x, y, _ = self.get_window().get_device_position(pointer)
-        if not (0 <= x < self.width and 0 <= y < self.get_window().get_height()):
+        if not (0 <= x < self.get_window().get_width() and 0 <= y < self.get_window().get_height()):
             self.mouse = None
             self.shape()
             self.queue_draw()
@@ -282,37 +359,39 @@ class Dock(Gtk.Window):
         colour = accent()
         floor = self.height - 8
         w, h = total + size * 0.5, size + 18
-        x, y, r = (self.width - w) / 2, floor - h, 20
+        x, y, wide, tall = self.box((self.width - w) / 2, floor - h, w, h)
+        r = min(16 * self.curve(), min(wide, tall) / 2)
         cr.new_sub_path()
-        for cx, cy, a in ((x + w - r, y + r, -90), (x + w - r, y + h - r, 0), (x + r, y + h - r, 90), (x + r, y + r, 180)):
+        for cx, cy, a in ((x + wide - r, y + r, -90), (x + wide - r, y + tall - r, 0),
+                          (x + r, y + tall - r, 90), (x + r, y + r, 180)):
             cr.arc(cx, cy, r, math.radians(a), math.radians(a + 90))
         cr.close_path()
-        glass = cairo.LinearGradient(0, y, 0, y + h)
-        glass.add_color_stop_rgba(0, 0.19, 0.20, 0.38, 0.72)
-        glass.add_color_stop_rgba(1, 0.05, 0.06, 0.15, 0.86)
+        style = self.opt['style']
+        glass = cairo.LinearGradient(0, y, 0, y + tall)
+        strong = {'glass': (0.72, 0.86), 'solid': (1, 1), 'clear': (0.16, 0.24)}.get(style, (0.72, 0.86))
+        glass.add_color_stop_rgba(0, 0.08, 0.09, 0.15, strong[0])
+        glass.add_color_stop_rgba(1, 0.08, 0.09, 0.15, strong[1])
         cr.set_source(glass)
         cr.fill_preserve()
         cr.save()                                     # a soft glow from both ends
         cr.clip_preserve()
-        for cx, tint in ((x, colour), (x + w, (1.0, 0.48, 0.71))):
-            glow = cairo.RadialGradient(cx, y + h, 0, cx, y + h, w * 0.45)
-            glow.add_color_stop_rgba(0, *tint, 0.34)
+        ends = ((x, y), (x + wide, y + tall)) if self.vertical() else ((x, y + tall), (x + wide, y + tall))
+        for (cx, cy), tint in zip(ends, (colour, (1.0, 0.48, 0.71))):
+            glow = cairo.RadialGradient(cx, cy, 0, cx, cy, w * 0.45)
+            glow.add_color_stop_rgba(0, *tint, self.theme_value('glow', 0) * (0.34 if style != 'clear' else 0.16))
             glow.add_color_stop_rgba(1, *tint, 0)
             cr.set_source(glow)
             cr.paint()
         cr.restore()
-        edge = cairo.LinearGradient(x, 0, x + w, 0)
-        edge.add_color_stop_rgba(0, *colour, 0.9)
-        edge.add_color_stop_rgba(0.5, 0.55, 0.49, 1.0, 0.7)
-        edge.add_color_stop_rgba(1, 1.0, 0.48, 0.71, 0.9)
-        cr.set_source(edge)
-        cr.set_line_width(1.5)
+        cr.set_source_rgba(1, 1, 1, 0.16)
+        cr.set_line_width(1)
         cr.stroke()
         hovered = None
         for item, (cx, s) in zip(self.items, layout):
+            ix, iy, _, _ = self.box(cx - s / 2, floor - 11 - s, s, s)
             if item.pixbuf:
                 cr.save()
-                cr.translate(cx - s / 2, floor - 11 - s)
+                cr.translate(ix, iy)
                 cr.scale(s / item.pixbuf.get_width(), s / item.pixbuf.get_height())
                 Gdk.cairo_set_source_pixbuf(cr, item.pixbuf, 0, 0)
                 cr.paint()
@@ -323,8 +402,8 @@ class Dock(Gtk.Window):
                 cr.set_line_cap(cairo.LINE_CAP_ROUND)
                 cr.set_line_width(4)
                 half = 7 if active else 0.1
-                cr.move_to(cx - half, floor - 5)
-                cr.line_to(cx + half, floor - 5)
+                cr.move_to(*self.xy(cx - half, floor - 5))
+                cr.line_to(*self.xy(cx + half, floor - 5))
                 cr.stroke()
             if self.mouse is not None and abs(self.mouse - cx) <= s / 2:
                 hovered = (item, cx, s)
@@ -332,14 +411,19 @@ class Dock(Gtk.Window):
             item, cx, s = hovered
             cr.select_font_face('Ubuntu', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
             cr.set_font_size(13)
-            name = item.name()[:40]
+            name = item.name()[:30]
             tw = cr.text_extents(name).x_advance
-            tx = max(10, min(cx - tw / 2, self.width - tw - 10))
-            ty = floor - 11 - s - 10
+            ix, iy, _, _ = self.box(cx - s / 2, floor - 11 - s, s, s)
+            if self.vertical():
+                tx = ix + s + 20 if self.opt['position'] == 'left' else ix - tw - 20
+                ty = iy + s / 2 + 5
+            else:
+                tx = max(10, min(cx - tw / 2, self.width - tw - 10))
+                ty = floor - 11 - s - 10
             cr.set_source_rgba(0.10, 0.11, 0.25, 0.95)
-            left, top, wide = tx - 11, ty - 16, tw + 22
+            left, top, long = tx - 11, ty - 16, tw + 22
             cr.new_sub_path()
-            cr.arc(left + wide - 11.5, top + 11.5, 11.5, -math.pi / 2, math.pi / 2)
+            cr.arc(left + long - 11.5, top + 11.5, 11.5, -math.pi / 2, math.pi / 2)
             cr.arc(left + 11.5, top + 11.5, 11.5, math.pi / 2, 3 * math.pi / 2)
             cr.close_path()
             cr.fill()
@@ -347,9 +431,19 @@ class Dock(Gtk.Window):
             cr.move_to(tx, ty)
             cr.show_text(name)
 
+    def theme_value(self, key, usual):
+        try:
+            with open(HOME + '/.config/mm-theme.json') as f:
+                return max(0, json.load(f)[key] / 100)
+        except (OSError, ValueError, KeyError, TypeError):
+            return usual
+
+    def curve(self):
+        return min(3, self.theme_value('curve', 1))
+
     # ---- mouse ----
     def move_mouse(self, _, event):
-        self.mouse = event.x
+        self.mouse = event.y if self.vertical() else event.x
         if self.hidden:
             self.hidden = False
             self.place()
@@ -393,7 +487,7 @@ class Dock(Gtk.Window):
         item.windows[n].activate(when)
 
     def click(self, _, event):
-        item = self.at(event.x)
+        item = self.at(event.y if self.vertical() else event.x)
         if event.button == 3:
             return self.popup(item, event)
         if item and event.button == 2:
@@ -467,6 +561,8 @@ class Dock(Gtk.Window):
         for title, script in (('Task manager', 'mm_tasks.py'), ('Quick settings', 'mm_quick.py')):
             add(title, lambda s=script: subprocess.Popen(['/usr/bin/python3', LIB + '/' + s], start_new_session=True), menu)
         choose('Dock size', 'size', [(n.title(), n) for n in SIZES])
+        choose('Position', 'position', [('Bottom', 'bottom'), ('Left', 'left'), ('Right', 'right')])
+        choose('Style', 'style', [('Glass', 'glass'), ('Solid', 'solid'), ('Clear', 'clear')])
         choose('Hiding', 'hide', HIDE)
         zoom = Gtk.CheckMenuItem(label='Magnify on hover')
         zoom.set_active(self.opt['magnify'])

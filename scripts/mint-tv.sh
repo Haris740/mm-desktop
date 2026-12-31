@@ -403,7 +403,7 @@ class Stage(Gtk.Window):
         line, coming = self.song.lyric(o['source'] == 'card') if o['lyrics'] else ('', '')
         has_song = o['song'] and self.song.title
         if has_song or line or coming:            # soft panel so words stay readable
-            x, y, w, h, r = W * 0.16, top - H * 0.033, W * 0.68, H * (0.105 + (0.05 if has_song else 0)), H * 0.03
+            x, y, w, h, r = W * 0.16, top - H * 0.033, W * 0.68, H * (0.105 + (0.05 if has_song else 0)), H * 0.015
             if not (line or coming):
                 h = H * 0.066
             cr.new_sub_path()
@@ -412,13 +412,9 @@ class Stage(Gtk.Window):
             cr.arc(x + r, y + h - r, r, math.pi / 2, math.pi)
             cr.arc(x + r, y + r, r, math.pi, 1.5 * math.pi)
             cr.close_path()
-            glass = cairo.LinearGradient(x, y, x + w, y + h)
-            glass.add_color_stop_rgba(0, *main, 0.26)
-            glass.add_color_stop_rgba(0.5, *INK, 0.52)
-            glass.add_color_stop_rgba(1, 1.0, 0.48, 0.71, 0.24)
-            cr.set_source(glass)
+            cr.set_source_rgba(*INK, 0.52)
             cr.fill_preserve()
-            cr.set_source_rgba(1, 1, 1, 0.20)
+            cr.set_source_rgba(1, 1, 1, 0.14)
             cr.set_line_width(1.5)
             cr.stroke()
         wide = int(W * 0.64)

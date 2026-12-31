@@ -10,7 +10,7 @@ DEFAULTS = {'weather': False, 'city': '', 'unit': 'celsius', 'reminders': False,
             'phone': False, 'mode': 'normal',
             'clipboard': False, 'breaks': False, 'breakmins': 45, 'nowplaying': False, 'today': False,
             'todayat': '07:00', 'autonight': False, 'nightat': '22:00', 'morningat': '07:00', 'automovie': False,
-            'clipkey': False, 'autogame': False, 'gamefrom': '', 'remote': False, 'usage': False, 'taskkey': False, 'quickkey': False, 'emojikey': False, 'ocrlang': 'eng', 'weekly': False, 'welcome': False, 'sleepat': 0, 'focus': {}}
+            'clipkey': False, 'autogame': False, 'gamefrom': '', 'remote': False, 'usage': False, 'taskkey': False, 'quickkey': False, 'emojikey': False, 'snapkey': False, 'ocrlang': 'eng', 'weekly': False, 'welcome': False, 'sleepat': 0, 'focus': {}}
 
 def read_json(path, fallback):
     try:

@@ -1,6 +1,8 @@
 <p align="center"><img src="docs/banner.png" alt="MM Desktop" width="100%"></p>
 
-<p align="center"><b>One app to make Linux Mint (Cinnamon) look good and do more.</b><br>
+<h1 align="center">MM Desktop: Linux Mint Cinnamon customization app</h1>
+
+<p align="center"><b>Themes, dock, desktop widgets, app launcher, task manager and phone remote for Linux Mint, in one <code>.deb</code>.</b><br>
 Switch things on when you want them. Nothing changes until you do.</p>
 
 <p align="center">
@@ -8,6 +10,9 @@ Switch things on when you want them. Nothing changes until you do.</p>
 <a href="#install">Install</a> ·
 <a href="#what-is-in-it">Features</a> ·
 <a href="#good-to-know">Privacy and limits</a></p>
+
+MM Desktop is a free, open-source tool for customizing (ricing) the Linux Mint Cinnamon desktop without editing
+config files: change the look from one settings app, save it, and switch it off again.
 
 ## Screenshots
 
@@ -17,7 +22,7 @@ Switch things on when you want them. Nothing changes until you do.</p>
 
 | Quick settings | Music card | Phone remote |
 |---|---|---|
-| <img src="docs/quick.png" width="260"> | <img src="docs/player.png" width="300"> | <img src="docs/phone.png" width="220"> |
+| <img src="docs/quick.png" alt="MM Desktop quick settings panel" width="260"> | <img src="docs/player.png" alt="MM Desktop music card with lyrics controls" width="300"> | <img src="docs/phone.png" alt="MM Desktop phone remote web page" width="220"> |
 
 | Screen time | Emoji picker |
 |---|---|
@@ -25,7 +30,7 @@ Switch things on when you want them. Nothing changes until you do.</p>
 
 | TV screen | Browser start page |
 |---|---|
-| <img src="docs/tv.png" width="320"> | <img src="docs/tab.png" width="460"> |
+| <img src="docs/tv.png" alt="MM Desktop tv screen clock" width="320"> | <img src="docs/tab.png" alt="MM Desktop browser start page" width="460"> |
 
 <sub>Screenshots were taken on a test display with sample data.</sub>
 
@@ -35,17 +40,21 @@ Switch things on when you want them. Nothing changes until you do.</p>
 2. Install it:
 
        cd ~/Downloads
-       sudo apt install ./mm-desktop_3.1.0_all.deb
+       sudo apt install ./mm-desktop_4.0.1_all.deb
 
 3. Open **MM Settings** from the menu and switch on what you like.
 
 Upgrading? Press **Update everything that is switched on** once.
 
 ## What is in it
+- Studio: corner curve, glass, corner colour and accent sliders; five ready-made themes; icon, pointer, app, panel, title bar and font picker
+- Dock options (bottom, left or right; glass, solid or clear); Super+1…9 opens dock items
+- Snap layouts (Super+Z), desktop widgets (calendar, to-do, system, weather), hot corners, video wallpapers
+- Colour picker, screen ruler, picture resize and convert, app installer, safety snapshots
 - Desktop clock with CPU, RAM and disk rings
 - Music card with controls and synced lyrics
 - TV screen: big clock and music visualizer for a second monitor
-- Rounded panel and menu style
+- Flat panel and menu style
 - Centred app menu and search (Alt+Space, optionally the Super key)
 - Colours that change through the day
 - Folder icons, right-click actions, a Brave theme and new tab page
@@ -76,9 +85,10 @@ On Linux Mint, Ubuntu or Debian, from this folder:
 
     ./build.sh
 
-This makes `mm-desktop_3.1.0_all.deb`. The source is in `src/`, the feature scripts in `scripts/`, and the Cinnamon extensions in `extensions/`.
+This makes `mm-desktop_4.0.1_all.deb`. The source is in `src/`, the feature scripts in `scripts/`, and the Cinnamon extensions in `extensions/`.
 
 ## Good to know
+- Video wallpapers use noticeably more processor than anything else here; leave them off on slower PCs.
 - Developed for Linux Mint with Cinnamon 6.8. Other versions and desktops are untested.
 - For lyrics, the music card and TV send the song title and artist to lrclib.net.
 - Weather sends your city name to open-meteo.com (free for personal use).

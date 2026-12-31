@@ -180,6 +180,7 @@ class Alert(Gtk.Window):
                              b'.mm-alert .big { font-size: 30px; } .mm-alert button { padding: 8px 22px; }')
         Gtk.StyleContext.add_provider_for_screen(self.get_screen(), style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         mm_ui.add_class(self, 'mm', 'mm-alert')
+        mm_ui.rounded(self)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, border_width=24)
         big = Gtk.Label(label=item['text'], wrap=True, max_width_chars=28)
         big.get_style_context().add_class('big')

@@ -9,6 +9,8 @@ LIB = os.environ.get('MM_LIB', '/usr/lib/mm-desktop')
 sys.path.insert(0, LIB)
 import mm_common as mm
 import mm_ui
+import mm_studio
+import mm_live, mm_widgets
 import cairo
 import mm_modes
 import mm_keys
@@ -96,6 +98,7 @@ def dock_on():
 
 def dock_off():
     turn_off('mm-dock.py', 'mm-dock.desktop')
+    mm_keys.dock_numbers(False)
     if have(AUTO + 'plank.desktop.before-dock'):
         os.replace(AUTO + 'plank.desktop.before-dock', AUTO + 'plank.desktop')
         if shutil.which('plank'):
@@ -406,8 +409,11 @@ class Window(Gtk.Window):
         pages = (('features', 'Features', 'view-grid-symbolic', self.scrolled(self.parts())),
                  ('daily', 'Daily', 'alarm-symbolic', self.scrolled(self.daily_page())),
                  ('tools', 'Tools', 'applications-utilities-symbolic', self.scrolled(self.tools_page())),
+                 ('studio', 'Studio', 'applications-graphics-symbolic', self.scrolled(mm_studio.studio(self))),
+                 ('desktop', 'Desktop', 'user-desktop-symbolic', self.scrolled(mm_studio.desktop(self))),
+                 ('extras', 'Extras', 'starred-symbolic', self.scrolled(mm_studio.extras(self))),
                  ('modes', 'Modes', 'media-playlist-shuffle-symbolic', self.scrolled(self.modes_page())),
-                 ('looks', 'Looks', 'applications-graphics-symbolic', self.scrolled(self.looks_page())),
+                 ('looks', 'Looks', 'preferences-desktop-wallpaper-symbolic', self.scrolled(self.looks_page())),
                  ('reminders', 'Reminders', 'appointment-soon-symbolic', self.scrolled(self.reminders_page())),
                  ('shortcuts', 'Shortcuts', 'input-keyboard-symbolic', self.scrolled(self.shortcuts_page())),
                  ('health', 'Care', 'utilities-system-monitor-symbolic', self.scrolled(self.health_page())),
@@ -1028,6 +1034,10 @@ class Window(Gtk.Window):
         def job():
             trouble = []
             mm_modes.apply('normal')
+            mm_live.off()
+            for name in mm_widgets.NAMES:
+                mm_widgets.switch(name, False)
+            mm_keys.dock_numbers(False)
             for ident, _, _ in mm_keys.OURS:
                 if ident != 'search' and mm_keys.get(ident):
                     mm_keys.put(ident, [])

@@ -86,24 +86,24 @@ def css(style, main, accent):
     pill = ''
     if style == 'Floating pill':
         pill = ('#panelRight, .panelRight { background-color: %s; border: 1px solid %s;'
-                ' border-radius: 18px; margin: 3px 8px; padding: 0 8px; }\n'
+                ' border-radius: 10px; margin: 3px 8px; padding: 0 8px; }\n'
                 '#panelLeft, .panelLeft { background-color: transparent; border: none; margin: 0 8px; }\n'
-                % (ink % 0.72, rgb(main, 0.6)))
+                % (ink % 0.72, rgb(main, 0.3)))
     return '''
 /* --- added by Panel Look --- */
 .panel-top, .panel-bottom, .panel-left, .panel-right { %(panel)s }
-%(pill)s.applet-box { border: none; border-image: none; border-radius: 14px; padding: 0 5px; }
+%(pill)s.applet-box { border: none; border-image: none; border-radius: 8px; padding: 0 5px; }
 .applet-box:hover, .applet-box:checked { background-color: %(hover)s; background-gradient-direction: none; border-image: none; }
 #panel .system-status-icon, #panel .applet-icon { color: #%(main)s; }
 #panel .applet-label { color: #%(accent)s; font-weight: bold; }
 /* menus and pop-ups: one rounded frame, with rounded parts inside */
-.menu, .popup-combo-menu { border-image: none; background-gradient-direction: vertical; background-gradient-start: rgba(39,40,86,0.97); background-gradient-end: rgba(15,17,38,0.97); border: 1px solid %(edge)s; border-radius: 22px; padding: 8px; box-shadow: none; }
+.menu, .popup-combo-menu { border-image: none; background-gradient-direction: none; background-color: rgba(22,25,38,0.97); border: 1px solid %(edge)s; border-radius: 12px; padding: 8px; box-shadow: none; }
 .menu .appmenu-main-box { spacing: 8px; }
-.menu .appmenu-sidebar { background-color: rgba(255,255,255,0.05); background-gradient-direction: none; border: none; border-image: none; box-shadow: none; border-radius: 14px; padding: 10px 8px; margin: 0; }
-.menu .appmenu-category-button, .menu .appmenu-category-button-selected, .menu .appmenu-application-button, .menu .appmenu-application-button-selected, .menu .appmenu-sidebar-button, .menu .appmenu-system-button { border: 1px solid transparent; border-image: none; box-shadow: none; border-radius: 12px; }
-.menu .appmenu-category-button-selected, .menu .appmenu-application-button-selected, .menu .appmenu-sidebar-button:hover, .menu .appmenu-system-button:hover { background-gradient-direction: horizontal; background-gradient-start: %(hover)s; background-gradient-end: rgba(139,124,255,0.34); }
-.menu StEntry, .menu StEntry:focus, .menu StEntry:hover { border-image: none; box-shadow: none; border-radius: 16px; background-color: rgba(0,0,0,0.25); border: 1px solid %(edge)s; }
-.popup-menu-item:active { border-image: none; background-color: %(hover)s; border-radius: 10px; }
+.menu .appmenu-sidebar { background-color: rgba(255,255,255,0.05); background-gradient-direction: none; border: none; border-image: none; box-shadow: none; border-radius: 8px; padding: 10px 8px; margin: 0; }
+.menu .appmenu-category-button, .menu .appmenu-category-button-selected, .menu .appmenu-application-button, .menu .appmenu-application-button-selected, .menu .appmenu-sidebar-button, .menu .appmenu-system-button { border: 1px solid transparent; border-image: none; box-shadow: none; border-radius: 7px; }
+.menu .appmenu-category-button-selected, .menu .appmenu-application-button-selected, .menu .appmenu-sidebar-button:hover, .menu .appmenu-system-button:hover { background-gradient-direction: horizontal; background-gradient-start: %(hover)s; background-gradient-end: %(hover)s; }
+.menu StEntry, .menu StEntry:focus, .menu StEntry:hover { border-image: none; box-shadow: none; border-radius: 8px; background-color: rgba(0,0,0,0.25); border: 1px solid %(edge)s; }
+.popup-menu-item:active { border-image: none; background-color: %(hover)s; border-radius: 7px; }
 /* breathing room, set here so it does not depend on the base theme */
 .menu .appmenu-category-button, .menu .appmenu-category-button-selected { padding: 6px 14px; }
 .menu .appmenu-application-button, .menu .appmenu-application-button-selected { padding: 6px 12px; }
@@ -115,7 +115,7 @@ def css(style, main, accent):
 .menu .appmenu-search-box { padding: 8px 6px 2px 6px; }
 /* lock, log out and power: round buttons */
 .menu .appmenu-system-box { spacing: 10px; padding: 10px 0 2px 0; }
-.menu .appmenu-system-button { padding: 9px; border-radius: 30px; background-color: rgba(255,255,255,0.09); }
+.menu .appmenu-system-button { padding: 9px; border-radius: 8px; background-color: rgba(255,255,255,0.09); }
 .menu .appmenu-system-button:hover { background-color: %(hover)s; border: 1px solid %(edge)s; }
 .menu .appmenu-category-button-selected .appmenu-category-button-label { color: #%(accent)s; }
 /* divider lines: hidden */
@@ -126,8 +126,8 @@ def css(style, main, accent):
 #panel .applet-cornerbar { width: 12px; height: 12px; margin: 7px 0; border-radius: 12px; border: none; border-image: none; box-shadow: none; background-gradient-direction: none; background-color: #%(accent)s; }
 #panel .applet-cornerbar-box:hover .applet-cornerbar { background-color: #%(main)s; }
 /* menu button and open windows: rounded, never boxed */
-#panel .applet-box, #panel .applet-box:hover, #panel .applet-box:checked, #panel .applet-box:highlight { border: none; border-image: none; box-shadow: none; border-radius: 14px; }
-#panel .grouped-window-list-item-box { border-image: none; border-radius: 12px; }
+#panel .applet-box, #panel .applet-box:hover, #panel .applet-box:checked, #panel .applet-box:highlight { border: none; border-image: none; box-shadow: none; border-radius: 8px; }
+#panel .grouped-window-list-item-box { border-image: none; border-radius: 7px; }
 ''' % {'panel': panel, 'pill': pill, 'hover': rgb(main, 0.22), 'edge': rgb(main, 0.55),
        'main': main, 'accent': accent}
 
