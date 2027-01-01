@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gestures_name">MM gestures</string>
+    <string name="gestures_about">Thin strips at the bottom and sides of the screen: swipe up for home, swipe up and hold for recent apps, swipe in from a side to go back. It reads nothing on your screen and has no internet access.</string>
+    <string name="music_name">MM music island</string>
+</resources>

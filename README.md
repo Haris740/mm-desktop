@@ -114,6 +114,10 @@ Switch everything off and remove your MM shortcuts in MM Settings first, then:
 MM Desktop is released under the GNU General Public License v3.0 (see `LICENSE`).
 The bundled extensions in `extensions/` keep their own licences.
 
+## Phone companion
+
+[MM Launcher](phone/) is a light Android home screen in the same island theme: widget screen, folders, drag and drop, gestures and more.
+
 ## Credits
 Magic lamp and wobbly windows are GPL extensions from the Cinnamon Spices collection
 (github.com/linuxmint/cinnamon-spices-extensions): Magic Lamp by klangman,
